@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "seedores",
+  "version": "${version}",
+  "name": "Seed Ores",
+  "description": "Outlines predicted diamond and ancient debris veins from the world seed.",
+  "license": "CC0-1.0",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.example.SeedOres"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
