@@ -61,19 +61,19 @@ public class SeedOres implements ClientModInitializer {
             for (int x = cx - RADIUS; x <= cx + RADIUS; x++) {
                 for (int z = cz - RADIUS; z <= cz + RADIUS; z++) {
                     if (inNether) {
-                        // Ancient debris: one attempt each per chunk
+                        // Ancient debris: one attempt each per chunk, exact blocks (last number = vein size)
                         mark(nether, "ore_ancient_debris_large", x, z, 1,
-                                r -> 8 + r.nextInt(9) + r.nextInt(9), BROWN);
+                                r -> 8 + r.nextInt(9) + r.nextInt(9), BROWN, 3);
                         mark(nether, "ore_debris_small", x, z, 1,
-                                r -> 8 + r.nextInt(112), BROWN);
+                                r -> 8 + r.nextInt(112), BROWN, 2);
                     } else {
                         // Diamonds: first attempt of each of the four features
                         Height triangle = r -> -144 + r.nextInt(81) + r.nextInt(81);
-                        mark(overworld, "ore_diamond", x, z, 1, triangle, BLUE);
+                        mark(overworld, "ore_diamond", x, z, 1, triangle, BLUE, 0);
                         mark(overworld, "ore_diamond_medium", x, z, 1,
-                                r -> -64 + r.nextInt(61), BLUE);
-                        mark(overworld, "ore_diamond_large", x, z, 9, triangle, BLUE);
-                        mark(overworld, "ore_diamond_buried", x, z, 1, triangle, BLUE);
+                                r -> -64 + r.nextInt(61), BLUE, 0);
+                        mark(overworld, "ore_diamond_large", x, z, 9, triangle, BLUE, 0);
+                        mark(overworld, "ore_diamond_buried", x, z, 1, triangle, BLUE, 0);
                     }
                 }
             }
@@ -82,7 +82,7 @@ public class SeedOres implements ClientModInitializer {
 
     /** Replays the game's own random numbers to find where a vein starts. */
     private void mark(List<FeatureSorter.StepFeatureData> steps, String name,
-                      int chunkX, int chunkZ, int rarity, Height height, int color) {
+                      int chunkX, int chunkZ, int rarity, Height height, int color, int scatteredSize) {
         var key = ResourceKey.create(Registries.PLACED_FEATURE, Identifier.withDefaultNamespace(name));
         var feature = registries.lookupOrThrow(Registries.PLACED_FEATURE).getOrThrow(key).value();
         for (int step = 0; step < steps.size(); step++) {
@@ -99,11 +99,28 @@ public class SeedOres implements ClientModInitializer {
             int y = height.pick(r);
             if (y < -64) return; // below the world
 
+            if (scatteredSize > 0) {
+                // Same steps as the game's scattered_ore feature; it can roll zero blocks
+                int count = r.nextInt(scatteredSize + 1);
+                for (int i = 0; i < count; i++) {
+                    int bx = x + offset(r, i);
+                    int by = y + offset(r, i);
+                    int bz = z + offset(r, i);
+                    Gizmos.cuboid(new AABB(bx, by, bz, bx + 1, by + 1, bz + 1),
+                            GizmoStyle.stroke(color, 2.0F)).setAlwaysOnTop();
+                }
+                return;
+            }
+
             // Veins spread a little around their start point
             Gizmos.cuboid(new AABB(x - 1, y - 2, z - 1, x + 2, y + 2, z + 2),
                     GizmoStyle.stroke(color, 2.0F)).setAlwaysOnTop();
             return;
         }
+    }
+
+    private static int offset(WorldgenRandom r, int spread) {
+        return Math.round((r.nextFloat() - r.nextFloat()) * spread);
     }
 
     private void load() {
